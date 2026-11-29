@@ -53,5 +53,5 @@ except:
     last_refreshed = "N/A"
 st.caption(f"Data up to: {latest} | Last refreshed: {last_refreshed} HKT")
 
-fig = px.line(filtered, x="date", y="close", markers=True, title="USDTWD Daily Open", labels={"close": "Open"})
+fig = px.line(filtered, x="date", y="open", markers=True, title="USDTWD Daily Open", labels={"open": "Open"})
 st.plotly_chart(fig, use_container_width=True)

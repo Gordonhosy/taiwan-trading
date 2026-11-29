@@ -13,7 +13,7 @@ s3 = boto3.client("s3", region_name=region)
 end = date.today()
 start = end - timedelta(days=3)
 df_new = yf.download("USDTWD=X", start=start.isoformat(), progress=False)[["Open"]].reset_index()
-df_new.columns = ["date", "close"]
+df_new.columns = ["date", "open"]
 df_new["date"] = pd.to_datetime(df_new["date"]).dt.date
 
 # merge with existing if any (simple append for now)

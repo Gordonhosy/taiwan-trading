@@ -210,7 +210,7 @@ selected_institutions = st.sidebar.multiselect(
 # Chart metric selectors (for the single plot)
 measure = st.sidebar.selectbox(
     "Measure",
-    ["Number of contracts", "Trading value (thousand NTD)"]
+    ["Number of contracts", "Trading value NTD", "Trading value USD"]
 )
 
 category = st.sidebar.selectbox(
@@ -227,15 +227,24 @@ if measure == "Number of contracts":
         y_col = "多空交易口數淨額"
         y_label = "Number of contracts"
         chart_title = "Net Trading Volume (number of contracts) Over Time"
-else:
+elif measure == "Trading value NTD":
     if category == "Open Interest":
         y_col = "多空未平倉契約金額淨額_千元"
-        y_label = "Trading value (thousand NTD)"
-        chart_title = "Net Open Interest Value (thousand NTD) Over Time"
+        y_label = "Trading value NTD"
+        chart_title = "Net Open Interest Value (NTD) Over Time"
     else:
-        y_col = "多空交易契約金額淨額_千元"
-        y_label = "Trading value (thousand NTD)"
-        chart_title = "Net Trading Value (thousand NTD) Over Time"
+        y_col = "trading_value_ntd"
+        y_label = "Trading value NTD"
+        chart_title = "Net Trading Value (NTD) Over Time"
+else:  # Trading value USD
+    if category == "Open Interest":
+        y_col = "多空未平倉契約金額淨額_千元"
+        y_label = "Trading value USD"
+        chart_title = "Net Open Interest Value (USD) Over Time"
+    else:
+        y_col = "trading_value_usd"
+        y_label = "Trading value USD"
+        chart_title = "Net Trading Value (USD) Over Time"
 
 # Apply filters
 mask = (

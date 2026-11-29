@@ -9,7 +9,7 @@ ticker = "USDTWD=X"
 start = "2024-01-01"
 df = yf.download(ticker, start=start, progress=False)
 df = df[["Open"]].reset_index()
-df.columns = ["date", "close"]
+df.columns = ["date", "open"]
 df["date"] = pd.to_datetime(df["date"]).dt.date
 df = df.sort_values("date")
 
