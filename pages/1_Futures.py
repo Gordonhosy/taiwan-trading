@@ -229,7 +229,7 @@ if measure == "Number of contracts":
         chart_title = "Net Trading Volume (number of contracts) Over Time"
 elif measure == "Trading value NTD":
     if category == "Open Interest":
-        y_col = "多空未平倉契約金額淨額_千元"
+        y_col = "open_interest_value_ntd"
         y_label = "Trading value NTD"
         chart_title = "Net Open Interest Value (NTD) Over Time"
     else:
@@ -238,7 +238,7 @@ elif measure == "Trading value NTD":
         chart_title = "Net Trading Value (NTD) Over Time"
 else:  # Trading value USD
     if category == "Open Interest":
-        y_col = "多空未平倉契約金額淨額_千元"
+        y_col = "open_interest_value_usd"
         y_label = "Trading value USD"
         chart_title = "Net Open Interest Value (USD) Over Time"
     else:
