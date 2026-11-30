@@ -57,6 +57,10 @@ if df.empty:
     st.error("No data available.")
     st.stop()
 
+# Determine available measures based on columns present
+has_trading_value = "trading_value_ntd" in df.columns
+has_open_interest_value = "open_interest_value_ntd" in df.columns
+
 # English mappings
 institution_map = {
     "自營商": "Dealers",
@@ -208,10 +212,13 @@ selected_institutions = st.sidebar.multiselect(
 )
 
 # Chart metric selectors (for the single plot)
-measure = st.sidebar.selectbox(
-    "Measure",
-    ["Number of contracts", "Trading value NTD", "Trading value USD"]
-)
+measure_options = ["Number of contracts"]
+if has_trading_value:
+    measure_options.append("Trading value NTD")
+if has_open_interest_value:
+    measure_options.append("Trading value USD")
+
+measure = st.sidebar.selectbox("Measure", measure_options)
 
 category = st.sidebar.selectbox(
     "Value",
@@ -233,16 +240,16 @@ elif measure == "Trading value NTD":
         y_label = "Trading value NTD"
         chart_title = "Net Open Interest Value (NTD) Over Time"
     else:
-        y_col = "trading_value_ntd"
+        y_col = "trading_value_ntd" if has_trading_value else "多空交易契約金額淨額_千元"
         y_label = "Trading value NTD"
         chart_title = "Net Trading Value (NTD) Over Time"
 else:  # Trading value USD
     if category == "Open Interest":
-        y_col = "open_interest_value_usd"
+        y_col = "open_interest_value_usd" if has_open_interest_value else "多空未平倉契約金額淨額_千元"
         y_label = "Trading value USD"
         chart_title = "Net Open Interest Value (USD) Over Time"
     else:
-        y_col = "trading_value_usd"
+        y_col = "trading_value_usd" if has_trading_value else "多空交易契約金額淨額_千元"
         y_label = "Trading value USD"
         chart_title = "Net Trading Value (USD) Over Time"
 
