@@ -285,6 +285,10 @@ except Exception:
 st.caption(f"Data up to: {latest} | Last refreshed: {last_refreshed} HKT")
 
 # Single unified chart
+if y_col not in filtered.columns:
+    st.error(f"Column '{y_col}' not found in data. Please re-process all historical files.")
+    st.stop()
+
 fig = px.line(
     filtered,
     x="日期",
