@@ -212,13 +212,10 @@ selected_institutions = st.sidebar.multiselect(
 )
 
 # Chart metric selectors (for the single plot)
-measure_options = ["Number of contracts"]
-if has_trading_value:
-    measure_options.append("Trading value NTD")
-if has_open_interest_value:
-    measure_options.append("Trading value USD")
-
-measure = st.sidebar.selectbox("Measure", measure_options)
+measure = st.sidebar.selectbox(
+    "Measure",
+    ["Number of contracts", "Trading value NTD", "Trading value USD"]
+)
 
 category = st.sidebar.selectbox(
     "Value",
