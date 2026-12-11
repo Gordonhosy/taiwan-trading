@@ -6,7 +6,8 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import requests
 import pandas as pd
-from io import StringIO
+import boto3
+from io import BytesIO, StringIO
 
 def get_trading_days(start, end):
     rng = pd.bdate_range(start, end)
@@ -81,6 +82,28 @@ def fetch_day(d, raw_dir, max_retries=3):
             time.sleep(2 ** attempt + random.uniform(0.5, 1.5))
     return pd.DataFrame()
 
+MIN_DAY_ROWS = 20
+
+def load_usdtwd():
+    path = "data/usdtwd/daily/2024/01/usdtwd.parquet"
+    fx = None
+    if os.path.exists(path):
+        fx = pd.read_parquet(path)
+    if fx is None or len(fx) < 100 or "open" not in fx.columns:
+        bucket = os.environ.get("TAIFEX_S3_BUCKET")
+        if not bucket:
+            raise RuntimeError("USDTWD unavailable locally and TAIFEX_S3_BUCKET is not set")
+        s3 = boto3.client("s3", region_name=os.environ.get("TAIFEX_S3_REGION", "ap-southeast-2"))
+        obj = s3.get_object(Bucket=bucket, Key="usdtwd/daily/2024/01/usdtwd.parquet")
+        fx = pd.read_parquet(BytesIO(obj["Body"].read()))
+    if len(fx) < 100 or "open" not in fx.columns:
+        raise RuntimeError(f"USDTWD unusable ({len(fx)} rows, cols={list(fx.columns)})")
+    fx = fx.copy()
+    fx["date"] = pd.to_datetime(fx["date"]).dt.strftime("%Y%m%d")
+    fx["open"] = pd.to_numeric(fx["open"], errors="coerce")
+    fx = fx.dropna(subset=["date", "open"]).drop_duplicates("date")
+    return fx
+
 def store_to_parquet(df, base_path="data/parquet"):
     """Write daily Parquet files using Hive partitioning (date=YYYYMMDD).
     This is ideal for S3 + DuckDB.
@@ -106,26 +129,27 @@ def store_to_parquet(df, base_path="data/parquet"):
     if "多空未平倉契約金額淨額_千元" in df.columns:
         df["open_interest_value_ntd"] = df["多空未平倉契約金額淨額_千元"] * 1000
 
-    try:
-        usdtwd = pd.read_parquet("data/usdtwd/daily/2024/01/usdtwd.parquet")
-        if len(usdtwd) < 100:
-            raise ValueError("USDTWD data too small")
-        usdtwd["date"] = pd.to_datetime(usdtwd["date"]).dt.strftime("%Y%m%d")
-        df = df.merge(usdtwd[["date", "open"]], left_on="日期", right_on="date", how="left")
-        if "trading_value_ntd" in df.columns:
-            df["trading_value_usd"] = (df["trading_value_ntd"] / df["open"]).round(2)
-        if "open_interest_value_ntd" in df.columns:
-            df["open_interest_value_usd"] = (df["open_interest_value_ntd"] / df["open"]).round(2)
-        df = df.drop(columns=["date", "open"], errors="ignore")
-    except Exception:
-        if "trading_value_ntd" in df.columns:
-            df["trading_value_usd"] = None
-        if "open_interest_value_ntd" in df.columns:
-            df["open_interest_value_usd"] = None
+    usdtwd = load_usdtwd()
+    before = len(df)
+    df = df.merge(usdtwd[["date", "open"]], left_on="日期", right_on="date", how="left")
+    if len(df) != before:
+        raise RuntimeError(f"USDTWD merge changed row count from {before} to {len(df)}")
+    if "trading_value_ntd" in df.columns:
+        df["trading_value_usd"] = (df["trading_value_ntd"] / df["open"]).round(2).astype("float64")
+    if "open_interest_value_ntd" in df.columns:
+        df["open_interest_value_usd"] = (df["open_interest_value_ntd"] / df["open"]).round(2).astype("float64")
+    missing_fx = sorted(df.loc[df["open"].isna(), "日期"].unique())
+    df = df.drop(columns=["date", "open"], errors="ignore")
+    if missing_fx:
+        raise RuntimeError(f"USDTWD missing for {missing_fx}. Refusing to write null USD columns.")
 
     total_written = 0
     for date_val in sorted(df["日期"].unique()):
         day_df = df[df["日期"] == date_val].copy()
+        if len(day_df) < MIN_DAY_ROWS:
+            raise RuntimeError(f"{date_val} only has {len(day_df)} rows. Refusing to write.")
+        if "open_interest_value_usd" not in day_df.columns or day_df["open_interest_value_usd"].isna().any():
+            raise RuntimeError(f"{date_val} missing open_interest_value_usd. Refusing to write.")
         partition_dir = os.path.join(base_path, "institutional_futures", f"date={date_val}")
         os.makedirs(partition_dir, exist_ok=True)
         out_path = os.path.join(partition_dir, f"{date_val}.parquet")
