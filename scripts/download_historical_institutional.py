@@ -103,14 +103,25 @@ def store_to_parquet(df, base_path="data/parquet"):
     # New fields: Trading Value NTD + USD (requires USDTWD)
     if "多空交易契約金額淨額_千元" in df.columns:
         df["trading_value_ntd"] = df["多空交易契約金額淨額_千元"] * 1000
-        try:
-            usdtwd = pd.read_parquet("data/usdtwd/daily/2024/01/usdtwd.parquet")
-            usdtwd["date"] = pd.to_datetime(usdtwd["date"]).dt.strftime("%Y%m%d")
-            df = df.merge(usdtwd[["date", "close"]], left_on="日期", right_on="date", how="left")
-            df["trading_value_usd"] = (df["trading_value_ntd"] / df["close"]).round(2)
-            df = df.drop(columns=["date", "close"], errors="ignore")
-        except Exception:
+    if "多空未平倉契約金額淨額_千元" in df.columns:
+        df["open_interest_value_ntd"] = df["多空未平倉契約金額淨額_千元"] * 1000
+
+    try:
+        usdtwd = pd.read_parquet("data/usdtwd/daily/2024/01/usdtwd.parquet")
+        if len(usdtwd) < 100:
+            raise ValueError("USDTWD data too small")
+        usdtwd["date"] = pd.to_datetime(usdtwd["date"]).dt.strftime("%Y%m%d")
+        df = df.merge(usdtwd[["date", "open"]], left_on="日期", right_on="date", how="left")
+        if "trading_value_ntd" in df.columns:
+            df["trading_value_usd"] = (df["trading_value_ntd"] / df["open"]).round(2)
+        if "open_interest_value_ntd" in df.columns:
+            df["open_interest_value_usd"] = (df["open_interest_value_ntd"] / df["open"]).round(2)
+        df = df.drop(columns=["date", "open"], errors="ignore")
+    except Exception:
+        if "trading_value_ntd" in df.columns:
             df["trading_value_usd"] = None
+        if "open_interest_value_ntd" in df.columns:
+            df["open_interest_value_usd"] = None
 
     total_written = 0
     for date_val in sorted(df["日期"].unique()):

@@ -10,6 +10,35 @@ from zoneinfo import ZoneInfo
 
 st.page_link("pages/0_Main_Page.py", label="← Back to Home", icon="🏠")
 
+def _num(series):
+    return pd.to_numeric(series, errors="coerce")
+
+def _fill_from_source(df, dest, source, scale=1000):
+    if source not in df.columns:
+        return
+    derived = _num(df[source]) * scale
+    if dest not in df.columns:
+        df[dest] = derived
+    else:
+        df[dest] = _num(df[dest]).fillna(derived)
+
+def _fill_derived_values(df):
+    _fill_from_source(df, "trading_value_ntd", "多空交易契約金額淨額_千元")
+    _fill_from_source(df, "open_interest_value_ntd", "多空未平倉契約金額淨額_千元")
+    if not {"open_interest_value_ntd", "trading_value_ntd", "trading_value_usd"} <= set(df.columns):
+        return df
+    tv_ntd = _num(df["trading_value_ntd"])
+    tv_usd = _num(df["trading_value_usd"])
+    oi_ntd = _num(df["open_interest_value_ntd"])
+    ok = tv_ntd.notna() & tv_usd.notna() & (tv_ntd != 0) & (tv_usd != 0) & oi_ntd.notna()
+    derived_usd = (oi_ntd * tv_usd / tv_ntd).round(2)
+    derived_usd = derived_usd.where(ok)
+    if "open_interest_value_usd" not in df.columns:
+        df["open_interest_value_usd"] = derived_usd
+    else:
+        df["open_interest_value_usd"] = _num(df["open_interest_value_usd"]).fillna(derived_usd)
+    return df
+
 @st.cache_data(ttl=300)
 def load_data():
     con = duckdb.connect()
@@ -34,9 +63,9 @@ def load_data():
         s3_path = f"s3://{S3_BUCKET}/taifex/institutional_futures/*/*.parquet"
         try:
             df = con.execute(f"""
-                SELECT * FROM read_parquet('{s3_path}', hive_partitioning = true)
+                SELECT * FROM read_parquet('{s3_path}', hive_partitioning = true, union_by_name = true)
             """).df()
-            return df
+            return _fill_derived_values(df)
         except Exception as e:
             st.error(f"Failed to load data from S3: {e}")
             st.info("Make sure TAIFEX_S3_BUCKET and AWS credentials are set in Streamlit secrets (or env vars locally).")
@@ -45,9 +74,9 @@ def load_data():
     # Local fallback (only works when running locally with parquet files)
     try:
         df = con.execute(f"""
-            SELECT * FROM read_parquet('{local_path}', hive_partitioning = true)
+            SELECT * FROM read_parquet('{local_path}', hive_partitioning = true, union_by_name = true)
         """).df()
-        return df
+        return _fill_derived_values(df)
     except Exception:
         st.error("No data available. Please configure S3 or ensure local Parquet files exist.")
         st.stop()

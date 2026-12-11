@@ -28,7 +28,7 @@ def load_data():
         s3_path = f"s3://{S3_BUCKET}/taifex/institutional_futures/*/*.parquet"
         try:
             df = con.execute(f"""
-                SELECT * FROM read_parquet('{s3_path}', hive_partitioning = true)
+                SELECT * FROM read_parquet('{s3_path}', hive_partitioning = true, union_by_name = true)
             """).df()
             return df
         except Exception as e:
@@ -38,7 +38,7 @@ def load_data():
 
     try:
         df = con.execute(f"""
-            SELECT * FROM read_parquet('{local_path}', hive_partitioning = true)
+            SELECT * FROM read_parquet('{local_path}', hive_partitioning = true, union_by_name = true)
         """).df()
         return df
     except Exception:
