@@ -5,23 +5,11 @@ from datetime import date
 from zoneinfo import ZoneInfo
 from utils.s3 import load_parquet_from_s3_or_local
 from utils.dates import PRESETS, default_range
+from utils.theme import HARBOR, style_figure
 
-st.page_link("pages/0_Main_Page.py", label="← Back to Home", icon="🏠")
+st.page_link("pages/0_Main_Page.py", label="Home")
 
-st.title("USDTWD Spot")
-
-# date buttons CSS
-st.markdown("""
-<style>
-div[data-testid="stHorizontalBlock"] { gap: 0.2rem !important; }
-div[data-testid="stHorizontalBlock"] button {
-    padding: 0.15rem 0.525rem !important;
-    font-size: 0.75rem !important;
-    min-height: 1.6rem !important;
-    width: 100% !important;
-}
-</style>
-""", unsafe_allow_html=True)
+st.title("USD/TWD")
 
 if "usdtwd_date_range" not in st.session_state:
     st.session_state.usdtwd_date_range = default_range()
@@ -51,7 +39,9 @@ try:
         last_refreshed = f.read().strip()
 except:
     last_refreshed = "N/A"
-st.caption(f"Data up to: {latest} | Last refreshed: {last_refreshed} HKT")
+st.caption(f"Data through {latest}. Refreshed {last_refreshed} HKT.")
 
-fig = px.line(filtered, x="date", y="open", markers=True, title="USDTWD Daily Open", labels={"open": "Open"})
+fig = px.line(filtered, x="date", y="open", markers=True, title="USD/TWD daily open", labels={"open": "Open"})
+fig.update_traces(line_color=HARBOR, marker_color=HARBOR)
+style_figure(fig)
 st.plotly_chart(fig, use_container_width=True)

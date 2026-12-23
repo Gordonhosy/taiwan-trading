@@ -3,10 +3,12 @@ import pandas as pd
 import duckdb
 import plotly.express as px
 import os
+from utils.theme import INSTITUTION_COLORS, apply_theme, style_figure
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-st.set_page_config(page_title="TAIFEX Institutional Futures Explorer", layout="wide")
+st.set_page_config(page_title="TAIFEX desk", layout="wide")
+apply_theme()
 
 @st.cache_data(ttl=300)
 def load_data():
@@ -190,8 +192,7 @@ if filtered.empty:
     st.stop()
 
 # Main title
-st.title("TAIFEX Institutional Futures Explorer")
-st.caption("Interactive analysis of institutional trading and open interest data from TAIFEX")
+st.title("Institutional futures")
 
 # Show data freshness
 latest = df["日期"].max().strftime("%Y-%m-%d")
@@ -205,7 +206,7 @@ except Exception:
         .astimezone(ZoneInfo("Asia/Hong_Kong"))
         .strftime("%Y-%m-%d %H:%M")
     )
-st.caption(f"Data up to: {latest} | Last refreshed: {last_refreshed} HKT")
+st.caption(f"Data through {latest}. Refreshed {last_refreshed} HKT.")
 
 # Single unified chart
 st.subheader(chart_title)
@@ -214,6 +215,7 @@ fig = px.line(
     x="日期",
     y=y_col,
     color="Institution",
+    color_discrete_map=INSTITUTION_COLORS,
     markers=True,
     title=chart_title,
     labels={
@@ -224,6 +226,7 @@ fig = px.line(
     }
 )
 fig.update_traces(connectgaps=True)
+style_figure(fig)
 st.plotly_chart(fig, use_container_width=True)
 
 # Download

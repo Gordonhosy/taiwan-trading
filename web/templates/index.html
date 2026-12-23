@@ -3,80 +3,253 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TAIFEX Institutional Analytics</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>TAIFEX desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
     <style>
-        body { font-family: system-ui, -apple-system, sans-serif; }
+        :root {
+            --sheet: #E8EEF2;
+            --slip: #F7FAFB;
+            --ink: #162028;
+            --slate: #3F4E59;
+            --rule: #C5D0D8;
+            --harbor: #1B4F8A;
+            --harbor-press: #163F6E;
+            --seal: #B42318;
+        }
+
+        * { box-sizing: border-box; }
+
+        html { background: var(--sheet); }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            background: var(--sheet);
+            font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            font-size: 17px;
+            line-height: 1.55;
+        }
+
+        a { color: var(--harbor); }
+
+        a:focus-visible,
+        .btn:focus-visible,
+        summary:focus-visible {
+            outline: 2px solid var(--ink);
+            outline-offset: 3px;
+        }
+
+        .slip {
+            max-width: 40rem;
+            margin: 0 auto;
+            padding: 2.5rem 1.25rem 4.5rem;
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            align-items: baseline;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--rule);
+            color: var(--slate);
+            font-size: 0.95rem;
+        }
+
+        .mast {
+            display: flex;
+            gap: 1.25rem;
+            align-items: flex-start;
+            padding: 2rem 0 0.5rem;
+        }
+
+        .seal {
+            flex: 0 0 auto;
+            width: 4rem;
+            height: 4rem;
+            display: grid;
+            place-items: center;
+            border: 2px solid var(--seal);
+            color: var(--seal);
+            font-family: "Noto Serif TC", "PMingLiU", serif;
+            font-size: 2rem;
+            font-weight: 600;
+            line-height: 1;
+            transform: rotate(-6deg);
+            margin-top: 0.35rem;
+        }
+
+        h1 {
+            margin: 0;
+            font-family: "Noto Serif TC", "PMingLiU", serif;
+            font-weight: 500;
+            font-size: 2.35rem;
+            line-height: 1.22;
+            letter-spacing: -0.015em;
+        }
+
+        .lede {
+            margin: 0.9rem 0 0;
+            max-width: 36rem;
+            color: var(--slate);
+        }
+
+        .blotter {
+            margin: 2rem 0 0;
+        }
+
+        .blotter h2 {
+            margin: 0 0 0.25rem;
+            font-family: "Noto Serif TC", serif;
+            font-weight: 500;
+            font-size: 1.25rem;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 7.5rem 1fr;
+            gap: 0.35rem 1.25rem;
+            padding: 0.95rem 0;
+            border-top: 1px solid var(--rule);
+        }
+
+        .row:last-child { border-bottom: 1px solid var(--rule); }
+
+        .row dt {
+            margin: 0;
+            font-family: "Noto Serif TC", serif;
+            font-size: 1.35rem;
+            font-weight: 600;
+        }
+
+        .row dd { margin: 0; }
+
+        .who {
+            display: block;
+            font-weight: 500;
+        }
+
+        .what {
+            display: block;
+            color: var(--slate);
+        }
+
+        .note {
+            margin: 1.75rem 0 0;
+            max-width: 36rem;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1.25rem 1.5rem;
+            margin-top: 1.75rem;
+        }
+
+        .btn {
+            display: inline-block;
+            background: var(--harbor);
+            color: #F4F8FC;
+            text-decoration: none;
+            padding: 0.7rem 1rem;
+            border-radius: 2px;
+            font-weight: 500;
+        }
+
+        .btn:hover { background: var(--harbor-press); }
+
+        .textlink {
+            color: var(--harbor);
+            font-weight: 500;
+        }
+
+        details {
+            margin-top: 3rem;
+            color: var(--slate);
+            font-size: 0.92rem;
+        }
+
+        summary { cursor: pointer; }
+
+        code {
+            font-family: "Sarasa Mono TC", "Cascadia Mono", Consolas, monospace;
+            font-size: 0.85em;
+        }
+
+        @media (max-width: 560px) {
+            h1 { font-size: 1.85rem; }
+            .mast { flex-direction: column; gap: 0.75rem; }
+            .row { grid-template-columns: 1fr; }
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .seal { animation: stamp 420ms cubic-bezier(.2, .7, .2, 1) both; }
+        }
+
+        @keyframes stamp {
+            from { transform: rotate(-6deg) scale(1.08); opacity: 0; }
+            to { transform: rotate(-6deg) scale(1); opacity: 1; }
+        }
     </style>
 </head>
-<body class="bg-zinc-950 text-zinc-200">
-    <div class="max-w-4xl mx-auto px-6 py-16">
-        <!-- Header -->
-        <div class="flex items-center justify-between mb-12">
+<body>
+    <main class="slip">
+        <header class="top">
+            <div>TAIFEX desk</div>
+            <div>Taiwan Futures Exchange</div>
+        </header>
+
+        <div class="mast">
+            <div class="seal" aria-hidden="true">期</div>
             <div>
-                <h1 class="text-5xl font-semibold tracking-tight">TAIFEX Institutional Traders</h1>
-                <p class="text-xl text-zinc-400 mt-2">Futures Analytics Showcase</p>
-            </div>
-            <div class="text-right text-sm text-zinc-500">
-                Open Data • Taiwan Futures Exchange
+                <h1>Institutional futures, read as a position book.</h1>
+                <p class="lede">Daily long and short flow for the three books that move Taiwan index futures. The file is the TAIFEX institutional print, cleaned into one series you can filter by contract.</p>
             </div>
         </div>
 
-        <!-- Hero / Intro -->
-        <div class="bg-zinc-900 rounded-3xl p-10 mb-10 border border-zinc-800">
-            <h2 class="text-3xl font-medium mb-4">Track what the big players are doing</h2>
-            <p class="text-lg text-zinc-400 max-w-2xl">
-                This site showcases daily institutional trading and open interest data for Taiwan futures contracts.
-                Data comes directly from the TAIFEX open data portal covering Dealers (自營商), Investment Trusts (投信),
-                and Foreign Institutional Investors (外資及陸資).
-            </p>
-        </div>
-
-        <!-- What the data shows -->
-        <div class="mb-12">
-            <h3 class="text-xl font-medium mb-4 text-zinc-400">What the dashboard reveals</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
-                    <div class="font-medium mb-1">Net Positions</div>
-                    <div class="text-sm text-zinc-400">Long minus short volume and open interest by contract</div>
+        <section class="blotter" aria-labelledby="books">
+            <h2 id="books">The three books</h2>
+            <dl>
+                <div class="row">
+                    <dt>自營商</dt>
+                    <dd>
+                        <span class="who">Dealers</span>
+                        <span class="what">Inventory they hold for their own account</span>
+                    </dd>
                 </div>
-                <div class="bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
-                    <div class="font-medium mb-1">Institution Comparison</div>
-                    <div class="text-sm text-zinc-400">Side-by-side view of Dealers vs Investment Trusts vs FINI</div>
+                <div class="row">
+                    <dt>投信</dt>
+                    <dd>
+                        <span class="who">Investment trusts</span>
+                        <span class="what">Fund flow, usually slower than the other two</span>
+                    </dd>
                 </div>
-                <div class="bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
-                    <div class="font-medium mb-1">Trading &amp; OI Trends</div>
-                    <div class="text-sm text-zinc-400">Volume and unsettled positions across major futures products</div>
+                <div class="row">
+                    <dt>外資</dt>
+                    <dd>
+                        <span class="who">Foreign investors</span>
+                        <span class="what">The largest book on the index contracts</span>
+                    </dd>
                 </div>
-            </div>
+            </dl>
+        </section>
+
+        <p class="note">The chart draws net contracts or net value, long minus short. A line above zero is a net long book. Institution colors stay fixed so a red or green day on the tape is not confused with who is who.</p>
+
+        <div class="actions">
+            <a class="btn" href="{{ streamlit_url }}">Open the dashboard</a>
+            <a class="textlink" href="https://www.taifex.com.tw/cht/3/futContractsDate">TAIFEX source file</a>
         </div>
 
-        <!-- Data Source -->
-        <div class="mb-12 text-sm text-zinc-400">
-            <strong class="text-zinc-300">Source:</strong> TAIFEX MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate
-            &nbsp;•&nbsp; Raw CSV downloaded daily, cleaned and stored in SQLite.
-        </div>
-
-        <!-- CTA -->
-        <div class="flex flex-col sm:flex-row items-center gap-4">
-            <a href="{{ streamlit_url }}" target="_blank"
-               class="inline-flex items-center justify-center px-8 py-4 text-lg font-medium bg-white text-zinc-950 rounded-2xl hover:bg-zinc-200 transition-colors">
-                 View Interactive Dashboard →
-            </a>
-            <a href="https://www.taifex.com.tw" target="_blank"
-               class="inline-flex items-center justify-center px-6 py-4 text-lg text-zinc-400 hover:text-white border border-zinc-700 rounded-2xl">
-                 Visit TAIFEX Open Data
-            </a>
-        </div>
-
-        <p class="mt-3 text-xs text-zinc-500">
-            The dashboard opens at <code>/dashboard</code> on the same URL.
-        </p>
-
-        <div class="mt-16 pt-8 border-t border-zinc-800 text-xs text-zinc-500">
-            Run locally: <code>streamlit run dashboards/app.py --server.baseUrlPath=/dashboard</code> &amp; 
-            <code>uvicorn web.main:app --port 8001</code> &amp; <code>caddy run</code>
-        </div>
-    </div>
+        <details>
+            <summary>Run this locally</summary>
+            <p>Dashboard: <code>streamlit run app.py</code></p>
+            <p>This page: <code>uvicorn web.main:app --port 8001</code></p>
+        </details>
+    </main>
 </body>
 </html>

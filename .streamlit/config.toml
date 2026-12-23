@@ -1,8 +1,14 @@
 [theme]
-primaryColor = "#1f77b4"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f0f2f6"
+base = "light"
+primaryColor = "#1B4F8A"
+backgroundColor = "#E8EEF2"
+secondaryBackgroundColor = "#F7FAFB"
+textColor = "#162028"
+font = "sans serif"
+baseRadius = "2px"
 
-[server]
-enableCORS = false
-enableXsrfProtection = false
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

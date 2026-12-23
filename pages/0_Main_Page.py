@@ -1,35 +1,19 @@
 import streamlit as st
 
-st.set_page_config(
-    page_title="TAIFEX Analytics Hub",
-    page_icon="📊",
-    layout="centered"
-)
+st.markdown('<div class="seal" aria-hidden="true">期</div>', unsafe_allow_html=True)
+st.title("Institutional futures, as a position book")
+st.markdown("Two series. Futures positioning by institution, and the USD/TWD open.")
 
-st.title("📊 TAIFEX Analytics Platform")
-st.markdown("### Select a dashboard")
-
-st.divider()
-
-# Futures Dashboard
 st.page_link(
     "pages/1_Futures.py",
-    label="**Futures Institutional Explorer**",
-    icon="📈",
-    help="View institutional trading and open interest data for TAIFEX futures contracts"
+    label="Futures institutional book",
+    help="Net trading and open interest for TAIFEX futures, by institution",
 )
 
-st.divider()
-
-# USDTWD Dashboard
 st.page_link(
     "pages/2_USDTWD.py",
-    label="**USDTWD Spot FX**",
-    icon="💱",
-    help="Daily close price of USD/TWD from 2024"
+    label="USD/TWD open",
+    help="Daily open of USD/TWD",
 )
 
-st.divider()
-
-st.info("More dashboards will be added in the future.")
-st.caption("Data source: Taiwan Futures Exchange (TAIFEX)")
+st.caption("Source: Taiwan Futures Exchange. USD/TWD is the daily open print.")

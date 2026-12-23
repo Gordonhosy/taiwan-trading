@@ -3,12 +3,13 @@ import pandas as pd
 import duckdb
 import plotly.express as px
 import os
+from utils.theme import INSTITUTION_COLORS, style_figure
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 # Page config is handled in app.py (main landing page)
 
-st.page_link("pages/0_Main_Page.py", label="← Back to Home", icon="🏠")
+st.page_link("pages/0_Main_Page.py", label="Home")
 
 def _num(series):
     return pd.to_numeric(series, errors="coerce")
@@ -117,20 +118,6 @@ date_max = valid_dates.max().date()
 if "date_range" not in st.session_state:
     default_start = max(date_min, date_max - pd.Timedelta(days=30))
     st.session_state.date_range = (default_start, date_max)
-
-st.sidebar.markdown("""
-<style>
-div[data-testid="stHorizontalBlock"] {
-    gap: 0.2rem !important;
-}
-div[data-testid="stHorizontalBlock"] button {
-    padding: 0.15rem 0.525rem !important;
-    font-size: 0.75rem !important;
-    min-height: 1.6rem !important;
-    width: 100% !important;
-}
-</style>
-""", unsafe_allow_html=True)
 
 cols = st.sidebar.columns(5, gap="small")
 presets = {"1W": 7, "1M": 30, "3M": 90, "6M": 180, "1Y": 365}
@@ -294,7 +281,7 @@ if filtered.empty:
     st.stop()
 
 # Main title
-st.title("Taifex Futures")
+st.title("Institutional futures")
 
 # Show data freshness
 latest = df["日期"].max().strftime("%Y-%m-%d")
@@ -308,7 +295,7 @@ except Exception:
         .astimezone(ZoneInfo("Asia/Hong_Kong"))
         .strftime("%Y-%m-%d %H:%M")
     )
-st.caption(f"Data up to: {latest} | Last refreshed: {last_refreshed} HKT")
+st.caption(f"Data through {latest}. Refreshed {last_refreshed} HKT.")
 
 # Single unified chart
 if y_col not in filtered.columns:
@@ -320,6 +307,7 @@ fig = px.line(
     x="日期",
     y=y_col,
     color="Institution",
+    color_discrete_map=INSTITUTION_COLORS,
     markers=True,
     title=chart_title,
     labels={
@@ -330,6 +318,7 @@ fig = px.line(
     }
 )
 fig.update_traces(connectgaps=True)
+style_figure(fig)
 st.plotly_chart(fig, use_container_width=True)
 
 st.caption("Data source: https://www.taifex.com.tw/cht/3/futContractsDate")
