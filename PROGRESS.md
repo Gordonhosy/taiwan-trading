@@ -1,45 +1,32 @@
-# Progress Log - Taifex Futures Dashboard
+# Current state
 
-## Latest Changes (as of latest session)
-- Added quick date range buttons (1W, 1M, 3M, 6M, 1Y) with tight spacing
-- Default date range set to last 30 days
-- Removed 3Y and 5Y buttons
-- Removed "Download filtered CSV" button
-- Changed main title to "Taifex Futures"
-- Removed subtitle caption
-- Changed sidebar header from "Filters" to "Dates"
-- Changed "Category" label to "Value"
-- Added English tickers to contract dropdown (e.g. 臺股期貨 (TX))
-- Changed data source caption to direct TAIFEX link
-- Removed bold "Contract" label
-- Changed "Select contract" to "Contract"
-- Removed big subheader chart title above the plot
-- Wrapped date selection in a way that avoids partial date errors
-- Fixed multiple Streamlit errors (empty data, string dates, secrets, scope issues)
-- Improved S3 loading and local fallback handling
+Updated 2026-12-31.
 
-## Current State
-- Dashboard reads from S3 (primary) with local fallback
-- Historical data from 2020–2024 uploaded to S3
-- UI is clean with minimal labels and compact date buttons
-- Live updates when selecting full date range
+## App
 
-## USDTWD Sub-project (2026-11-25)
-- Created utils/s3.py + utils/dates.py for reuse
-- One-off + daily updater scripts (yfinance + S3)
-- New workflow .github/workflows/update-usdtwd.yml (16:05 TW cron)
-- Added pages/2_USDTWD.py with identical UX
-- Updated navigation in app.py + 0_Main_Page.py
+- Entry point is `app.py`. Pages are Home, Futures, and USD/TWD.
+- Streamlit Community Cloud runs `app.py` on `main`.
+- Local test command is `streamlit run app.py`.
+- The old FastAPI showcase, Caddy, ngrok, Docker, and `dashboards/app.py` are gone.
 
-## Latest fixes (USDTWD)
-- Decoupled date_range session_state between Futures and USDTWD pages
-- Changed chart title + y-axis to "Open" (data column kept as close)
-- Reverted to daily Open price (full history supported)
-- Workflow changed to dispatch-only (external cron at 09:05 TW)
+## Data
 
-## Known Issues / Next Steps
-- None currently reported
+- Chart data is on S3 only. There is no local Parquet or SQLite fallback.
+- `data/` and `tmp_repair/` are gitignored scratch space for the refresh scripts.
+- Futures were backfilled through 2026-12-31. 25 Dec had no session. Older S3 files were not replaced.
+- USD/TWD daily open was current through 2026-12-31 at the last check.
+- Refresh captions are read from `taifex/last_update.txt` and `usdtwd/last_update.txt` on S3.
 
-## Notes
-- Always run `streamlit run app.py` for local testing (not individual pages)
-- Use separate git add / commit / push commands after changes
+## Jobs
+
+- Both refresh workflows are `workflow_dispatch` only.
+- An external cron is expected to start them. GitHub's built-in schedule is not used.
+- Futures dispatch still accepts a `days` input, default 7.
+- `scripts/test_extract.py` checks extraction only. It does not upload.
+
+## Dashboard behavior
+
+- Futures date presets are 1W, 1M, 3M, 6M, and 1Y. The default range is the last 30 days.
+- Contract names include English tickers, for example `臺股期貨 (TX)`.
+- USD/TWD date state is separate from the Futures page.
+- The USD/TWD chart title and y-axis are "Open".

@@ -1,78 +1,38 @@
-# Deployment Guide
+# Deployment
 
-## Current Status
-The dashboard is working via local Caddy + ngrok.
+The public app is Streamlit Community Cloud. It is already deployed from this repo.
 
-For a **permanent** public version (stable URL, no need to keep your computer on), here are the best options.
+- Repository: `Gordonhosy/taiwan-trading`
+- Branch: `main`
+- Main file path: `app.py`
+- Workspace: https://share.streamlit.io
 
----
+Cloud does not store chart data. It reads S3 using secrets set in the app settings.
 
-## Option 1: Streamlit Community Cloud (Recommended - Easiest)
+## Secrets
 
-We've prepared the project specifically for this.
+In the app's **Settings → Secrets**, keep:
 
-**Steps:**
+```toml
+TAIFEX_S3_BUCKET = "your-bucket"
+TAIFEX_S3_REGION = "ap-southeast-2"
+AWS_ACCESS_KEY_ID = "..."
+AWS_SECRET_ACCESS_KEY = "..."
+```
 
-1. **Push to GitHub**
-   - Create (or use) a GitHub repo for this project.
-   - Make sure `data/taifex.db` is committed (it's only ~1 MB).
-   - `git push`
+The same names are used locally in `.streamlit/secrets.toml`. That file is gitignored. Do not commit keys.
 
-2. **Deploy**
-   - Go to https://share.streamlit.io
-   - Sign in with your GitHub account
-   - **New app** → select your repository
-   - Branch: `main`
-   - **Main file path**: `dashboards/app.py`
-   - Deploy
+A push to `main` redeploys the app. A change to `requirements.txt` triggers a dependency reinstall. Data updates do not need a redeploy: the pages read S3, with a 5-minute cache.
 
-3. **Result**
-   - Permanent URL like `https://your-username-taifex-institutional.streamlit.app`
-   - Dashboard runs at the root (no need for `/dashboard`)
+## Data updates
 
-**New in this version:**
-- Sidebar has a **"🔄 Check for newer data"** button. It attempts to fetch the latest trading days directly from TAIFEX into your current browser session.
-- Shows the latest data date at the top.
+cron-job.org starts the GitHub workflows. Neither workflow uses GitHub's built-in schedule.
 
-**Updating data long-term:**
-- Best way: Run the download scripts locally, commit the updated `data/taifex.db`, push → redeploy.
-- The in-app refresh is great for quick checks without redeploying.
+- Futures: `update-taifex-data.yml`, weekday dispatch, `days` default 7. Setup notes are in `.github/WORKFLOW_TRIGGER.md`.
+- USD/TWD: `update-usdtwd.yml`, dispatch-only.
 
-**Notes:**
-- Free tier sleeps after ~15-30 min of inactivity (wakes up in a few seconds when someone visits).
-- No Caddy / ngrok / FastAPI needed for the cloud version.
+To backfill futures by hand: Actions → **Update TAIFEX Data** → Run workflow, and set `days`. The upload sync must not use `--delete`, because the runner only has the days it just fetched.
 
----
+## What this deploy does not use
 
-## Other Options (if you change your mind later)
-
-- Full Docker on Render/Railway/Fly.io (we have Dockerfile + start.sh ready)
-- Cloudflare Tunnel (stable URL while still running locally)
-
-See the full file for details.
-
----
-
-## Option 3: Cloudflare Tunnel (Keep running locally or on VPS)
-
-If you want to keep running on your own machine/VPS but with a stable nice URL:
-
-1. Install cloudflared
-2. `cloudflared tunnel login`
-3. Create a tunnel and point it to your local Caddy (port 8080)
-4. Get a permanent `*.yourname.com` or free `*.trycloudflare.com` (more stable than ngrok)
-
-This avoids ngrok limits and changing URLs.
-
----
-
-## Next Steps
-
-Tell me which direction you want:
-
-- **A)** Go with Streamlit Cloud (fastest permanent dashboard)
-- **B)** Use Docker + Render/Railway (preserves more of the current architecture)
-- **C)** Cloudflare Tunnel setup
-- **D)** Add auto data refresh + GitHub Actions first
-
-We can also improve the dashboard (add a refresh button, last-updated info, etc.) as part of the deployment.
+Caddy, ngrok, FastAPI, Docker, and `dashboards/app.py` have been removed. Do not set the Cloud main file back to `dashboards/app.py`.
