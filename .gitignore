@@ -32,8 +32,9 @@ env/
 *.swp
 *.swo
 
-# Data (keep small committed DB, but ignore large raw or temp)
-data/raw/
+# Data lives on S3. Local files are runner scratch only.
+data/
+tmp_repair/
 *.log
 *.tmp
 
@@ -44,5 +45,6 @@ Thumbs.db
 # Secrets / local
 .env
 *.pem
+.streamlit/secrets.toml
 ngrok.yml
 Caddyfile.local

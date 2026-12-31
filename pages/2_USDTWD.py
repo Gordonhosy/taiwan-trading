@@ -2,8 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 from datetime import date
-from zoneinfo import ZoneInfo
-from utils.s3 import load_parquet_from_s3_or_local
+from utils.s3 import load_parquet_from_s3, read_s3_text
 from utils.dates import PRESETS, default_range
 from utils.theme import HARBOR, style_figure
 
@@ -26,7 +25,7 @@ date_range = st.sidebar.date_input("Date Range", value=st.session_state.usdtwd_d
 if isinstance(date_range, tuple) and len(date_range) == 2:
     st.session_state.usdtwd_date_range = date_range
 
-df = load_parquet_from_s3_or_local("usdtwd/daily/2024/01", "data/usdtwd/daily/2024/01", "TAIFEX_S3_BUCKET", "TAIFEX_S3_REGION")
+df = load_parquet_from_s3("usdtwd/daily/2024/01/*.parquet")
 df["date"] = pd.to_datetime(df["date"]).dt.date
 
 start_d, end_d = st.session_state.usdtwd_date_range
@@ -34,11 +33,7 @@ mask = (df["date"] >= start_d) & (df["date"] <= end_d)
 filtered = df.loc[mask]
 
 latest = df["date"].max().strftime("%Y-%m-%d")
-try:
-    with open("data/usdtwd/last_update.txt") as f:
-        last_refreshed = f.read().strip()
-except:
-    last_refreshed = "N/A"
+last_refreshed = read_s3_text("usdtwd/last_update.txt")
 st.caption(f"Data through {latest}. Refreshed {last_refreshed} HKT.")
 
 fig = px.line(filtered, x="date", y="open", markers=True, title="USD/TWD daily open", labels={"open": "Open"})

@@ -6,6 +6,7 @@ lxml
 tzdata  # for timezone support (HKT) on Streamlit Cloud
 duckdb
 boto3  # optional, useful for S3 operations
+yfinance
 
 # fastapi + uvicorn + jinja2 only needed if you want to keep the old showcase page
 # fastapi

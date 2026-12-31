@@ -1,11 +1,8 @@
 import streamlit as st
 import pandas as pd
-import duckdb
 import plotly.express as px
-import os
+from utils.s3 import load_parquet_from_s3, read_s3_text
 from utils.theme import INSTITUTION_COLORS, style_figure
-from datetime import datetime, timezone
-from zoneinfo import ZoneInfo
 
 # Page config is handled in app.py (main landing page)
 
@@ -42,45 +39,9 @@ def _fill_derived_values(df):
 
 @st.cache_data(ttl=300)
 def load_data():
-    con = duckdb.connect()
-    con.execute("INSTALL httpfs; LOAD httpfs;")
-    con.execute("INSTALL aws; LOAD aws;")
-
-    # Get config from Streamlit secrets (Cloud) or env vars (local)
-    try:
-        S3_BUCKET = st.secrets.get("TAIFEX_S3_BUCKET", os.environ.get("TAIFEX_S3_BUCKET", ""))
-        S3_REGION = st.secrets.get("TAIFEX_S3_REGION", os.environ.get("TAIFEX_S3_REGION", "ap-southeast-2"))
-        if "AWS_ACCESS_KEY_ID" in st.secrets:
-            con.execute(f"SET s3_access_key_id = '{st.secrets.AWS_ACCESS_KEY_ID}';")
-            con.execute(f"SET s3_secret_access_key = '{st.secrets.AWS_SECRET_ACCESS_KEY}';")
-    except Exception:
-        S3_BUCKET = os.environ.get("TAIFEX_S3_BUCKET", "")
-        S3_REGION = os.environ.get("TAIFEX_S3_REGION", "ap-southeast-2")
-    con.execute(f"SET s3_region = '{S3_REGION}';")
-
-    local_path = "data/parquet/institutional_futures/*/*.parquet"
-
-    if S3_BUCKET:
-        s3_path = f"s3://{S3_BUCKET}/taifex/institutional_futures/*/*.parquet"
-        try:
-            df = con.execute(f"""
-                SELECT * FROM read_parquet('{s3_path}', hive_partitioning = true, union_by_name = true)
-            """).df()
-            return _fill_derived_values(df)
-        except Exception as e:
-            st.error(f"Failed to load data from S3: {e}")
-            st.info("Make sure TAIFEX_S3_BUCKET and AWS credentials are set in Streamlit secrets (or env vars locally).")
-            st.stop()
-
-    # Local fallback (only works when running locally with parquet files)
-    try:
-        df = con.execute(f"""
-            SELECT * FROM read_parquet('{local_path}', hive_partitioning = true, union_by_name = true)
-        """).df()
-        return _fill_derived_values(df)
-    except Exception:
-        st.error("No data available. Please configure S3 or ensure local Parquet files exist.")
-        st.stop()
+    return _fill_derived_values(
+        load_parquet_from_s3("taifex/institutional_futures/**/*.parquet", union_by_name=True)
+    )
 
 df = load_data()
 if df.empty:
@@ -285,16 +246,7 @@ st.title("Institutional futures")
 
 # Show data freshness
 latest = df["日期"].max().strftime("%Y-%m-%d")
-try:
-    with open("data/last_update.txt", encoding="utf-8") as f:
-        last_refreshed = f.read().strip()
-except Exception:
-    # Fallback to file mtime (only happens before first scheduled update)
-    last_refreshed = (
-        datetime.fromtimestamp(os.path.getmtime("data/taifex.db"), tz=timezone.utc)
-        .astimezone(ZoneInfo("Asia/Hong_Kong"))
-        .strftime("%Y-%m-%d %H:%M")
-    )
+last_refreshed = read_s3_text("taifex/last_update.txt")
 st.caption(f"Data through {latest}. Refreshed {last_refreshed} HKT.")
 
 # Single unified chart
