@@ -54,7 +54,7 @@ The reliable way is to trigger this workflow via the GitHub API from an external
 ## How it works
 
 - The external service calls GitHub at the exact time you configured.
-- This triggers the "Update TAIFEX Data" workflow (same one used by schedule + manual).
+- This triggers the "Update TAIFEX Data" workflow (the same one used by a manual run).
 - The script runs on GitHub's ubuntu runner and pushes the updated `data/taifex.db` + `data/last_update.txt`.
 - Timing is reliable (unlike native GitHub schedule).
 
@@ -71,4 +71,4 @@ If you want to run the updater on your own machine with Windows Task Scheduler (
 - The token needs `workflow` scope so it can start workflows.
 - Never commit the token anywhere.
 - You can rotate the token anytime.
-- The workflow still has the old schedule as a weak fallback.
+- The workflow is dispatch-only. GitHub's built-in schedule is not used.

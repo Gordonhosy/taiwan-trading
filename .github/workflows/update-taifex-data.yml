@@ -10,12 +10,8 @@ on:
         description: 'Number of recent trading days to fetch'
         required: false
         default: '7'
-
-  # === Fallback only (GitHub schedule is best-effort and can be hours late) ===
-  schedule:
-    - cron: '5 7 * * 1-5'    # ~15:05 TW
-    - cron: '5 11 * * 1-5'   # ~19:05 TW
-    - cron: '5 15 * * 1-5'   # ~23:05 TW
+  # External cron (cron-job.org) calls this via the GitHub API.
+  # GitHub schedule is best-effort only and is not used.
 
 permissions:
   contents: read   # no longer need to push to git for data
