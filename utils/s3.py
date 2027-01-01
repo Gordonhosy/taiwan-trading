@@ -4,6 +4,10 @@ import boto3
 import streamlit as st
 
 
+class DataError(RuntimeError):
+    pass
+
+
 def _setting(name, default=""):
     try:
         value = st.secrets.get(name, os.environ.get(name, default))
@@ -29,8 +33,7 @@ def _quote(value):
 def connect_s3():
     bucket, region, key_id, secret = _s3_config()
     if not bucket:
-        st.error("TAIFEX_S3_BUCKET is not set. Data is read from S3 only.")
-        st.stop()
+        raise DataError("TAIFEX_S3_BUCKET is not set. Data is read from S3 only.")
     con = duckdb.connect()
     con.execute("INSTALL httpfs; LOAD httpfs;")
     con.execute("INSTALL aws; LOAD aws;")
@@ -41,8 +44,13 @@ def connect_s3():
     return con, bucket
 
 
-def load_parquet_from_s3(s3_glob, union_by_name=False):
-    con, bucket = connect_s3()
+def read_parquet(s3_glob, union_by_name=False):
+    try:
+        con, bucket = connect_s3()
+    except DataError:
+        raise
+    except Exception as e:
+        raise DataError(f"S3 link failed: {e}") from e
     path = f"s3://{bucket}/{s3_glob}"
     union = "true" if union_by_name else "false"
     try:
@@ -50,7 +58,14 @@ def load_parquet_from_s3(s3_glob, union_by_name=False):
             f"SELECT * FROM read_parquet('{_quote(path)}', hive_partitioning=true, union_by_name={union})"
         ).df()
     except Exception as e:
-        st.error(f"Failed to load data from S3: {e}")
+        raise DataError(f"Failed to load data from S3: {e}") from e
+
+
+def load_parquet_from_s3(s3_glob, union_by_name=False):
+    try:
+        return read_parquet(s3_glob, union_by_name=union_by_name)
+    except DataError as e:
+        st.error(str(e))
         st.stop()
 
 
